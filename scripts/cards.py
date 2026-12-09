@@ -551,7 +551,7 @@ def regime(rows, syms, M, crypto, term, funding):
 
 # ================================================================ repo banners
 SUITE = ["futu_tick_downloader", "strategy_powerbacktest", "futu_algo"]
-SUITE_LABEL = {"futu_tick_downloader": "TICK CAPTURE", "strategy_powerbacktest": "BACKTEST", "futu_algo": "LIVE TRADING"}
+SUITE_LABEL = {"futu_tick_downloader": "TICK CAPTURE", "strategy_powerbacktest": "BACKTEST", "futu_algo": "TRUE COSTS"}
 
 
 def _visual_stars(stars, now, x, y, w, h):
