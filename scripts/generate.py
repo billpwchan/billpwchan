@@ -29,8 +29,8 @@ PROFILE = dict(
           ("TALK", "Quant dev & trading roles · fintech / Web3")],
 )
 WORK = {
-    "futu_algo": dict(tag="LIVE TRADING", pitch="Algorithmic trading framework on Futu OpenAPI",
-                      zh="基於富途 OpenAPI 的量化交易程序"),
+    "futu_algo": dict(tag="TRUE COSTS", pitch="What a strategy keeps after HK costs",
+                      zh="港股策略扣完印花稅、佣金和滑點還剩多少"),
     "futu_tick_downloader": dict(tag="MARKET DATA", pitch="24/7 capture of HK real-time tick data",
                                  zh="港股實時分筆數據自動存儲方案"),
     "strategy_powerbacktest": dict(tag="BACKTESTING", pitch="Backtesting engine with custom strategies",
@@ -53,9 +53,9 @@ BANNERS = {
                                           ("REPORT", ["Sharpe, Sortino", "max DD, VaR", "win rate, PF"])],
                                    caption="BARS -> STRATEGY -> FILLS WITH COMMISSION -> METRICS"),
     "futu_algo": dict(kicker="TRADING INFRA · 3 OF 3", visual="stars",
-                      pitch="Algorithmic trading framework on Futu OpenAPI",
-                      zh="基於富途 OpenAPI 的量化交易程序：數據、篩選、策略、實盤",
-                      tags=["HK EQUITIES", "LIVE TRADING", "STOCK SCREENER"]),
+                      pitch="What a strategy keeps after Hong Kong costs",
+                      zh="在港股用真錢之前，先看策略扣完印花稅、佣金和滑點還剩多少",
+                      tags=["HK EQUITIES", "STAMP DUTY", "STRATEGY BOARD"]),
     "DeepTrust": dict(kicker="RESEARCH · ARXIV 2203.08144", visual="pipeline",
                       pitch="Explaining extreme pricing anomalies",
                       zh="以可信的金融知識檢索解釋極端價格異動",
