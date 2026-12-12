@@ -1,0 +1,19 @@
+{
+"fund.BTC": 10.7,
+"fund.ETH": 0.6,
+"fund.HYPE": 10.1,
+"fund.SOL": 3.6,
+"fund.XRP": -5.8,
+"hero.contrib12m": 4273,
+"rv20.BTC": 99.6,
+"rv20.ETH": 78.2,
+"rv20.GOLD": 31.9,
+"rv20.HSI": 16.4,
+"rv20.NDX": 41.4,
+"rv20.SOL": 97.2,
+"rv20.SPX": 27.8,
+"stars.deeptrust": 22,
+"stars.futu_algo": 632,
+"stars.futu_tick_downloader": 17,
+"stars.strategy_powerbacktest": 13
+}
