@@ -216,7 +216,7 @@ def main():
         write("recent", cards.recent(visible, lambda r: ago(data.parse_ts(r["pushedAt"]))))
         stars_total = sum(r["stargazerCount"] for r in repos)
         keys = [("WEB", "Website", "billpwchan.art"),
-                ("IN", "LinkedIn", "in/billpwchan1998"),
+                ("IN", "LinkedIn", "in/billpwchan"),
                 ("MAIL", "Email", "Drop me a line"),
                 ("IG", "Instagram", "@billpwchan"),
                 ("GH", f"{stars_total:,} stars", f"{user['followers']['totalCount']} followers")]
