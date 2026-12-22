@@ -3,9 +3,9 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-EXPECTED = ["hero", "regime", "risk", "derivatives", "activity", "recent", "snake", "strip-work", "strip-lab", "strip-flow",
-            "work-futu_algo", "work-futu_tick_downloader", "work-strategy_powerbacktest", "work-DeepTrust",
-            "key-web", "key-in", "key-mail", "key-ig", "key-gh"]
+DESKTOP = ["hero", "key-web", "key-in", "key-mail", "key-ig", "key-gh", "strip-work", "work-futu_algo", "work-flyprint",
+           "work-sakura-fantasy", "work-neon-zenith", "strip-coin", "coin", "strip-lab", "recent"]
+EXPECTED = DESKTOP + [f"{n}-m" for n in DESKTOP] + ["lab", "lab-m", "flow", "strip-flow-m"]
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
 bad = []

@@ -7,7 +7,7 @@ from theme import (CW, T, W, chip, crosshair, esc, flash, fmt_num, fmt_price, gl
                    text_width, title_bar, tone)
 
 
-SECTIONS = ["DES", "WORK", "LAB", "FLOW"]
+SECTIONS = ["DES", "WORK", "COIN", "LAB", "FLOW"]
 
 
 def tabs(x, y, active):
@@ -73,21 +73,6 @@ def recent(repos, ago):
     return svg_doc(W, H, "\n".join(b), "Recently pushed repositories", css)
 
 
-def snake_panel(snake_svg):
-    """Wrap Platane/snk output in the terminal frame so it reads as one more panel."""
-    import re
-    inner = snake_svg[snake_svg.index(">", snake_svg.index("<svg")) + 1:snake_svg.rindex("</svg>")]
-    x0, y0, vw, vh = [float(v) for v in re.search(r'viewBox="([^"]+)"', snake_svg).group(1).split()]
-    # keep the grid plus the snake's path around it; drop snk's progress bar and the dead space above it
-    y0, vh = y0 + 12, min(vh, 7 * 16 + 44)
-    vb = f"{x0:g} {y0:g} {vw:g} {vh:g}"
-    ch = (W - 24) * vh / vw
-    H = round(44 + ch + 8)
-    head = title_bar(W, "CONTRIBUTION GRID", "LAST 12 MONTHS · THE SNAKE EATS EVERY ACTIVE DAY")
-    body = head + f'<svg x="12" y="44" width="{W - 24}" height="{ch:.1f}" viewBox="{vb}">{inner}</svg>'
-    return svg_doc(W, H, body, "Contribution grid with snake animation")
-
-
 # ================================================================ hero
 def hero(p):
     H = 344
@@ -104,7 +89,7 @@ def hero(p):
     c, cw = chip(16, 11, "BILL <GO>", w=88, size=12)
     b.append(c)
     b.append(tabs(16 + cw + 18, 25.5, "DES"))
-    right = [(p["stamp"] + "  ", T["muted"])]
+    right = [("AS OF " + p["stamp"] + "  ", T["muted"])]
     for name, state in p["sessions"]:
         live = state in ("OPEN", "24/7")
         right += [(f"{name} ", T["muted"]), (f"{state}  ", T["up"] if live else T["amber"] if state == "LUNCH" else T["muted"])]
@@ -138,11 +123,11 @@ def hero(p):
              f'<text x="34" y="154" class="m" font-size="12.5" letter-spacing="2.2" fill="{T["amber"]}">{esc(p["role"])}</text>')
     fs = 13.5
     for i, (code, val) in enumerate(p["rows"]):
-        y = 188 + i * 28
+        y = 186 + i * 25.5
         b.append(f'<rect x="32" y="{y - 14}" width="50" height="19" rx="2.5" fill="{T["amber_dim"]}" stroke="{T["amber"]}" stroke-opacity=".55"/>'
                  f'<text x="57" y="{y}" class="m b" font-size="10.5" fill="{T["amber"]}" text-anchor="middle">{esc(code)}</text>'
                  f'<text x="96" y="{y}" class="m" font-size="{fs}" fill="{T["text"]}">{esc(val)}</text>')
-    ylast = 188 + (len(p["rows"]) - 1) * 28
+    ylast = 186 + (len(p["rows"]) - 1) * 25.5
     b.append(f'<rect class="cur" x="{96 + text_width(p["rows"][-1][1], fs) + 4:.1f}" y="{ylast - 12}" width="8" height="15" '
              f'fill="{T["amber"]}"/>')
 
@@ -156,10 +141,10 @@ def hero(p):
     big = f"{cum[-1]:,}"
     b.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="8" fill="{T["panel"]}" stroke="{T["line"]}"/>'
              f'<text x="{px + 16}" y="{py + 26}" class="m b" font-size="11.5" fill="{T["amber"]}">BILL:GH</text>'
-             f'<text x="{px + 76}" y="{py + 26}" class="m" font-size="10.5" fill="{T["muted"]}">CONTRIBUTIONS · 52W</text>'
-             + flash("hero.contrib12m", cum[-1], px + 12, py + 38, text_width(big, 28) + 8, 32)
+             f'<text x="{px + 76}" y="{py + 26}" class="m" font-size="10.5" fill="{T["muted"]}">STARS · ALL REPOS</text>'
+             + flash("hero.stars", cum[-1], px + 12, py + 38, text_width(big, 28) + 8, 32)
              + f'<text x="{px + 16}" y="{py + 62}" class="m b" font-size="28" fill="{T["text"]}">{big}</text>'
-             f'<text x="{px + 16 + text_width(big, 28) + 10:.1f}" y="{py + 62}" class="m" font-size="11.5" fill="{T["up"]}">12M · {fmt_num(p["total"]).upper()} ALL-TIME</text>')
+             f'<text x="{px + 16 + text_width(big, 28) + 10:.1f}" y="{py + 62}" class="m" font-size="11.5" fill="{T["up"]}">+{p["q"]:,} IN 90 DAYS</text>')
     cx0, cy0, cw_, ch = px + 16, py + 80, pw - 60, 96
     for k in range(4):
         gy = cy0 + k * ch / 3
@@ -171,11 +156,11 @@ def hero(p):
     b.append(f'<path d="{line} L{cx0 + cw_},{cy0 + ch} L{cx0},{cy0 + ch} Z" fill="url(#area)"/>'
              f'<path d="{line}" fill="none" stroke="{T["amber"]}" stroke-width="1.8" stroke-linejoin="round"/>'
              f'<circle cx="{pts[-1][0]:.1f}" cy="{pts[-1][1]:.1f}" r="3.2" fill="{T["amber"]}"/>')
-    # crosshair settles every two months along the real curve, then rests on today
+    # crosshair settles along the real curve, then rests on today
     import datetime as _dt
     end = _dt.date.fromisoformat(p["end"]) if p.get("end") else None
     stops = [round(k * (len(cum) - 1) / 6) for k in range(7)]
-    day = lambda i: (end - _dt.timedelta(days=len(cum) - 1 - i)).strftime("%d %b").upper() if end else ""
+    day = lambda i: (end - _dt.timedelta(days=len(cum) - 1 - i)).strftime("%b %Y").upper() if end else ""
     xh_svg, xh_css = crosshair("xh", pts, stops, [day(i) for i in stops], [f"{cum[i]:,}" for i in stops],
                                (cx0, cy0, cx0 + cw_, cy0 + ch), tags_top=cy0 + 12, tag_side=cx0 + cw_ + 2)
     b.append(xh_svg)
@@ -183,7 +168,7 @@ def hero(p):
     bars = "".join(f'<rect x="{cx0 + i * bw:.2f}" y="{vy + vh - v / vmax * vh:.1f}" width="{max(bw - .3, .6):.2f}" height="{v / vmax * vh:.1f}"/>'
                    for i, v in enumerate(year) if v)
     b.append(f'<g fill="{T["amber"]}" fill-opacity=".45">{bars}</g>')
-    stats = [("STREAK", f'{p["streak"]}D'), ("ACTIVE", f'{sum(1 for v in year if v)}/{len(year)}'), ("BEST", str(max(year)))]
+    stats = [("FORKS", f'{p["forks"]:,}'), ("BEST DAY", f"+{max(year)}"), ("SINCE", p["since"])]
     spans = "".join(f'{k} <tspan fill="{T["text"]}">{esc(v)}</tspan>   ' for k, v in stats)
     b.append(f'<text x="{px + 16}" y="{py + ph - 12}" class="m" font-size="10" fill="{T["muted"]}" xml:space="preserve">{spans.rstrip()}</text>')
     b.append(f'<rect width="{W}" height="{H}" fill="url(#scan)" clip-path="url(#frame)"/>'
@@ -498,7 +483,7 @@ def regime(rows, syms, M, crypto, term, funding):
     hot = [r["sym"] for r in rows if r["pct"] >= .8]
     cold = [r["sym"] for r in rows if r["pct"] <= .2]
     if hot:
-        tiles.append(("VOLATILITY", "ELEVATED", _few(hot) + " NEAR 6M HIGHS", "ALERT"))
+        tiles.append(("VOLATILITY", "ELEVATED", _few(hot) + " AT 6M HIGHS", "ALERT"))
     elif len(cold) >= len(rows) / 2:
         tiles.append(("VOLATILITY", "COMPRESSED", _few(cold) + " NEAR 6M LOWS", "WATCH"))
     else:
@@ -659,3 +644,183 @@ def banner(r, spec, stars, now):
 @media (prefers-reduced-motion:reduce){.feed,.pulse{animation:none}}
 """
     return svg_doc(W, H, "\n".join(b), f'{r["name"]}: {spec["pitch"]}', css)
+
+
+# ================================================================ the coin
+def _thin(v, n=260):
+    return [v[round(i * (len(v) - 1) / (n - 1))] for i in range(n)]
+
+
+def _share(v):
+    return f"{v:.1f}%" if v < 10 else f"{v:.0f}%"
+
+
+def _dots(x, y, w, lit, col, r=2.35):
+    step = w / 100
+    return "".join(f'<circle cx="{x + (i + .5) * step:.1f}" cy="{y}" r="{r}" fill="{col if i < lit else T["line"]}"/>' for i in range(100))
+
+
+def coin(k, sim):
+    """A coin flip read as a trader (billpwchan/coin-trader): the gap between the two lines is what costs took."""
+    H = 372
+    b = [title_bar(W, "A COIN HAS BEEN TRADING TENCENT", f'PAPER MONEY · {len(k["d"]):,} OPENS SINCE MAR 2022 · EVERY FLIP A COMMIT')]
+    x0, y0, cw, ch = 24, 62, 520, 190
+    g, n = _thin(k["g"]), _thin(k["n"])
+    hi = max(max(g), max(n)) * 1.04
+    for v in (0, 500_000, 1_000_000):
+        y = y0 + ch - v / hi * ch
+        b.append(f'<line x1="{x0}" y1="{y:.1f}" x2="{x0 + cw}" y2="{y:.1f}" stroke="{T["line"]}" stroke-dasharray="2 3"/>'
+                 + label(x0 + cw + 8, y + 3.5, {0: "0", 500_000: "500K", 1_000_000: "HK$1M"}[v]))
+    pg, lg = line_path(g, x0, y0, cw, ch, 0, hi)
+    pn, ln = line_path(n, x0, y0, cw, ch, 0, hi)
+    back = " L".join(f"{x:.1f},{y:.1f}" for x, y in reversed(pn))
+    b.append(f'<path d="{lg} L{back} Z" fill="{T["down"]}" fill-opacity=".16"/>'
+             f'<path d="{lg}" fill="none" stroke="{T["muted"]}" stroke-width="1.4"/>'
+             f'<path d="{ln}" fill="none" stroke="{T["amber"]}" stroke-width="1.9" stroke-linejoin="round"/>')
+    seen = {}
+    for i, d in enumerate(k["d"]):
+        seen.setdefault(d[:4], i)
+    for yr, i in list(seen.items())[1:]:
+        b.append(label(x0 + i / (len(k["d"]) - 1) * cw, y0 + ch + 16, yr, "middle"))
+    # each label sits clear of its own line, over the stretch it covers
+    half, at = 44, x0 + cw * .87
+    near = lambda pts: [y for x, y in pts if abs(x - at) <= half]
+    b.append(label(at, min(near(pg)) - 9, "BEFORE COSTS", "middle") + label(at, max(near(pn)) + 17, "AFTER COSTS", "middle", fill=T["amber"]))
+    mid = lambda pts, x: min(pts, key=lambda p: abs(p[0] - x))[1]
+    at = x0 + cw * .80
+    b.append(label(at, (mid(pg, at) + mid(pn, at)) / 2 + 3.5, "EATEN BY COSTS", "middle", fill=T["down"]))
+    rows = [("START", "1,000,000", T["text"], 13), ("BEFORE COSTS", f'{k["g"][-1]:,.0f}', T["text"], 13), ("AFTER COSTS", f'{k["n"][-1]:,.0f}', T["amber"], 20),
+            ("COSTS PAID", f'{k["fee"]:,.0f}', T["down"], 13), ("OF IT STAMP DUTY", f'{k["stamp"]:,.0f}', T["down"], 13), ("ORDERS", f'{k["tr"]:,}', T["text"], 13)]
+    y = 80
+    for lab, v, col, fs in rows:
+        if fs == 20:
+            y += 5
+        b.append(label(626, y, lab, size=10) + f'<text x="{W - 24}" y="{y + (1 if fs == 20 else 0)}" class="m b" font-size="{fs}" fill="{col}" text-anchor="end">{v}</text>')
+        y += 31
+        b.append(f'<line x1="626" y1="{y - 19.5}" x2="{W - 24}" y2="{y - 19.5}" stroke="{T["grid"]}"/>')
+    before, after = sim["before"] * 100, sim["after"] * 100
+    b.append(f'<line x1="18" y1="292.5" x2="{W - 18}" y2="292.5" stroke="{T["line"]}"/>'
+             + label(24, 316, f'{sim["coins"]:,} OTHER COINS, SAME DAYS, SAME RULE. HOW MANY OF EACH 100 MADE MONEY?', size=10, fill=T["text"]))
+    for y, lab, v, col in [(335, "BEFORE COSTS", before, T["muted"]), (355, "AFTER COSTS", after, T["amber"])]:
+        b.append(label(24, y + 3.5, lab, size=10) + _dots(136, y, 640, round(v), col)
+                 + f'<text x="{W - 24}" y="{y + 4}" class="m b" font-size="12.5" fill="{T["text"] if col != T["amber"] else col}" text-anchor="end">{_share(v)}</text>')
+    stops = [round(i * (len(n) - 1) / 6) for i in range(7)]
+    full = [round(i * (len(k["d"]) - 1) / (len(n) - 1)) for i in stops]
+    xh, css = crosshair("cn", pn, stops, [dt.date.fromisoformat(k["d"][i]).strftime("%b %y").upper() for i in full],
+                        [f"{n[i] / 1000:.0f}K" for i in stops], (x0, y0, x0 + cw, y0 + ch), tags_top=y0 + 12, tag_side=x0 + cw + 2)
+    b.append(xh)
+    return svg_doc(W, H, "\n".join(b), "A coin flip trades Tencent: before and after Hong Kong costs", css)
+
+
+# ================================================================ phone versions: same screens, drawn for a 440-wide column
+P = 440
+
+
+def hero_m(p):
+    H = 432
+    cum, acc = [], 0
+    for v in p["year"]:
+        acc += v
+        cum.append(acc)
+    b = [chip(16, 14, "BILL <GO>", w=100, size=14)[0]]
+    b.append(f'<text x="{P - 16}" y="31" class="m" font-size="13" fill="{T["muted"]}" text-anchor="end">as of {esc(p["stamp"])}</text>'
+             f'<line x1="0" y1="50.5" x2="{P}" y2="50.5" stroke="{T["line"]}"/>'
+             f'<text x="20" y="102" class="m b" font-size="40" letter-spacing="1" fill="{T["text"]}">{esc(p["name"])}</text>'
+             f'<text x="21" y="128" class="m" font-size="14.5" letter-spacing="1.6" fill="{T["amber"]}">{esc(p["role"])}</text>')
+    for i, (code, val) in enumerate(p["rows_m"]):
+        y = 166 + i * 31
+        b.append(f'<rect x="20" y="{y - 16}" width="56" height="22" rx="3" fill="{T["amber_dim"]}" stroke="{T["amber"]}" stroke-opacity=".55"/>'
+                 f'<text x="48" y="{y}" class="m b" font-size="12.5" fill="{T["amber"]}" text-anchor="middle">{esc(code)}</text>'
+                 f'<text x="88" y="{y}" class="m" font-size="15" fill="{T["text"]}">{esc(val)}</text>')
+    py = 304
+    big = f"{cum[-1]:,}"
+    b.append(f'<rect x="16" y="{py}" width="{P - 32}" height="112" rx="8" fill="{T["panel"]}" stroke="{T["line"]}"/>'
+             f'<text x="32" y="{py + 46}" class="m b" font-size="34" fill="{T["text"]}">{big}</text>'
+             f'<text x="32" y="{py + 70}" class="m" font-size="13.5" fill="{T["muted"]}">stars</text>'
+             f'<text x="32" y="{py + 94}" class="m" font-size="13.5" fill="{T["up"]}">+{p["q"]:,} in 90d</text>')
+    pts, line = line_path(cum, 172, py + 18, 232, 76, 0, cum[-1])
+    b.append(f'<path d="{line} L404,{py + 94} L172,{py + 94} Z" fill="{T["amber"]}" fill-opacity=".14"/>'
+             f'<path d="{line}" fill="none" stroke="{T["amber"]}" stroke-width="2.2"/><circle cx="{pts[-1][0]:.1f}" cy="{pts[-1][1]:.1f}" r="4" fill="{T["amber"]}"/>')
+    return svg_doc(P, H, "\n".join(b), f'{p["name"]}, {p["role"].title()}')
+
+
+def strip_m(active):
+    i = SECTIONS.index(active)
+    return svg_doc(P, 52, chip(16, 16, "BILL <GO>", w=100, size=14)[0]
+                   + f'<text x="134" y="31.5" class="m b" font-size="16" fill="{T["amber"]}">{i + 1}) {active}</text>', f"Section {i + 1}: {active}")
+
+
+def key_m(code, title, pos, n):
+    w = W // n
+    g = 4
+    a, z = (0 if pos == 0 else g), (0 if pos == n - 1 else g)
+    return svg_doc(w, 84, f'<text x="{a + (w - a - z) / 2}" y="53" class="m b" font-size="33" fill="{T["amber"]}" text-anchor="middle">{esc(code)}</text>', title, inset=(a, z))
+
+
+def work_m(r, copy, side):
+    w, h = P, 268
+    a, z = (0, 6) if side == 0 else (6, 0)
+    name = copy.get("short", r["name"])
+    b = (f'<text x="{a + 28}" y="66" class="m b" font-size="32" fill="{T["amber"]}">{esc(name)}</text>'
+         + "".join(f'<text x="{a + 28}" y="{112 + i * 36}" class="m" font-size="26" fill="{T["text"]}">{esc(s)}</text>' for i, s in enumerate(copy["m"]))
+         + f'<text x="{a + 28}" y="{h - 30}" class="m b" font-size="38" fill="{T["text"]}">{r["stargazerCount"]:,}'
+           f'<tspan class="m" font-size="26" font-weight="400" fill="{T["muted"]}" dx="12">stars</tspan></text>')
+    return svg_doc(w, h, b, f'{r["name"]}: {copy["pitch"]}', inset=(a, z))
+
+
+def coin_m(k, sim):
+    H = 512
+    b = [f'<text x="20" y="38" class="m b" font-size="17" fill="{T["amber"]}">A COIN HAS BEEN</text><text x="20" y="60" class="m b" font-size="17" fill="{T["amber"]}">TRADING TENCENT</text>'
+         f'<text x="20" y="84" class="m" font-size="13.5" fill="{T["muted"]}">paper money, {len(k["d"]):,} opens since 2022</text>']
+    x0, y0, cw, ch = 20, 102, 400, 170
+    g, n = _thin(k["g"], 160), _thin(k["n"], 160)
+    hi = max(g) * 1.04
+    pg, lg = line_path(g, x0, y0, cw, ch, 0, hi)
+    pn, ln = line_path(n, x0, y0, cw, ch, 0, hi)
+    back = " L".join(f"{x:.1f},{y:.1f}" for x, y in reversed(pn))
+    b.append(f'<line x1="{x0}" y1="{y0 + ch}" x2="{x0 + cw}" y2="{y0 + ch}" stroke="{T["line"]}"/><path d="{lg} L{back} Z" fill="{T["down"]}" fill-opacity=".18"/>'
+             f'<path d="{lg}" fill="none" stroke="{T["muted"]}" stroke-width="1.8"/><path d="{ln}" fill="none" stroke="{T["amber"]}" stroke-width="2.4"/>')
+    for i, (lab, v, col) in enumerate([("start", "HK$1,000,000", T["text"]), ("before costs", f'{k["g"][-1]:,.0f}', T["text"]), ("after costs", f'{k["n"][-1]:,.0f}', T["amber"])]):
+        y = 304 + i * 28
+        b.append(f'<text x="20" y="{y}" class="m" font-size="15" fill="{T["muted"]}">{lab}</text><text x="{P - 20}" y="{y}" class="m b" font-size="17" fill="{col}" text-anchor="end">{v}</text>')
+    before, after = sim["before"] * 100, sim["after"] * 100
+    b.append(f'<line x1="20" y1="380.5" x2="{P - 20}" y2="380.5" stroke="{T["line"]}"/><text x="20" y="408" class="m" font-size="14" fill="{T["text"]}">Of {sim["coins"]:,} other coins, how many won?</text>')
+    for y, lab, v, col in [(436, "before", _share(before), T["muted"]), (478, "after", _share(after), T["amber"])]:
+        b.append(f'<text x="20" y="{y}" class="m" font-size="14" fill="{T["muted"]}">{lab} costs</text><text x="{P - 20}" y="{y}" class="m b" font-size="16" fill="{T["text"] if lab == "before" else col}" text-anchor="end">{v}</text>'
+                 + _dots(20, y + 14, 400, round(before if lab == "before" else after), col, r=1.6))
+    return svg_doc(P, H, "\n".join(b), "A coin flip trades Tencent: before and after Hong Kong costs")
+
+
+def lab_m(series, crypto):
+    rows, *_ = risk_stats(series, crypto)
+    H = 78 + len(rows) * 36 + 6
+    b = [f'<text x="20" y="34" class="m b" font-size="16" fill="{T["amber"]}">VOLATILITY, 20 DAYS</text>'
+         f'<text x="{P - 20}" y="60" class="m" font-size="12.5" fill="{T["muted"]}" text-anchor="end">now, within its 6-month range</text>']
+    for i, r in enumerate(rows):
+        y = 94 + i * 36
+        b.append(f'<text x="20" y="{y}" class="m b" font-size="17" fill="{T["text"]}">{esc(r["sym"])}</text><text x="164" y="{y}" class="m" font-size="17" fill="{T["text"]}" text-anchor="end">{r["rv20"]:.0f}%</text>'
+                 f'<rect x="190" y="{y - 8}" width="230" height="6" rx="3" fill="{T["line"]}"/><rect x="190" y="{y - 8}" width="{max(r["pct"] * 230, 4):.1f}" height="6" rx="3" fill="{T["amber"]}" fill-opacity=".6"/>'
+                 f'<rect x="{190 + r["pct"] * 230 - 2:.1f}" y="{y - 13}" width="4" height="16" rx="1.5" fill="{T["amber"]}"/>')
+    return svg_doc(P, H, "\n".join(b), "20-day realized volatility by asset")
+
+
+def recent_m(repos, ago):
+    rows = repos[:5]
+    H = 58 + len(rows) * 36
+    b = [f'<text x="20" y="34" class="m b" font-size="16" fill="{T["amber"]}">RECENTLY PUSHED</text>']
+    for i, r in enumerate(rows):
+        y = 74 + i * 36
+        b.append(f'<text x="20" y="{y}" class="m b" font-size="16" fill="{T["text"]}">{esc(r["name"])}</text><text x="{P - 20}" y="{y}" class="m" font-size="14" fill="{T["muted"]}" text-anchor="end">{esc(ago(r))}</text>')
+    return svg_doc(P, H, "\n".join(b), "Recently pushed repositories")
+
+
+def stack(svgs, desc):
+    """Several desktop panels in one image, so the phone can swap them all for a single small one."""
+    import re
+    y, out = 0, ""
+    for s in svgs:
+        w, h = [float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', s).groups()]
+        out += s.replace("<svg ", f'<svg x="0" y="{y:g}" ', 1)
+        y += h + 1
+    y -= 1
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{y:g}" viewBox="0 0 {W} {y:g}" role="img" aria-label="{esc(desc)}">{out}</svg>'

@@ -3,6 +3,7 @@
 Set PROFILE_CACHE=<dir> to save every raw response; add PROFILE_OFFLINE=1 to render from that cache
 without network access (useful for iterating on the design locally).
 """
+import csv
 import datetime as dt
 import json
 import os
@@ -105,6 +106,18 @@ def fetch_stars(name):
         if not d["pageInfo"]["hasNextPage"] or page > 30:
             return out
         cursor, page = d["pageInfo"]["endCursor"], page + 1
+
+
+def fetch_coin():
+    """The coin's public ledger and what 5,000 other coins did over the same days."""
+    raw = "https://raw.githubusercontent.com/billpwchan/coin-trader/master/"
+    summary = http_json("coin-summary", raw + "summary.json")
+    req = urllib.request.Request(raw + "ledger.csv", headers={"User-Agent": "Mozilla/5.0 (profile-readme-bot)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        rows = list(csv.DictReader(r.read().decode().splitlines()))
+    curve = dict(d=[r["date"] for r in rows], g=[float(r["nav_before_costs"]) for r in rows], n=[float(r["nav"]) for r in rows],
+                 fee=summary["costs_paid"], stamp=summary["stamp_duty"], tr=summary["orders"])
+    return curve, summary["crowd"]
 
 
 # ---------------------------------------------------------------- markets

@@ -25,18 +25,23 @@ PROFILE = dict(
     rows=[("EDGE", "Market microstructure: HK, A-shares & crypto"),
           ("BUILD", "Trading infra: tick capture -> backtest -> live"),
           ("NOW", "Shipping a local-first order-flow terminal"),
-          ("EDU", "MSc Computing (Mgmt & Finance) · Imperial"),
+          ("PLAY", "Browser worlds: a neon city, a sakura valley"),
+          ("EDU", "MSc Computing, Imperial · arXiv 2203.08144"),
           ("TALK", "Quant dev & trading roles · fintech / Web3")],
+    rows_m=[("EDGE", "HK, A-shares & crypto microstructure"),
+            ("NOW", "A local-first order-flow terminal"),
+            ("PLAY", "Browser worlds, neon and sakura"),
+            ("TALK", "Quant dev & trading roles")],
 )
 WORK = {
     "futu_algo": dict(tag="TRUE COSTS", pitch="What a strategy keeps after HK costs",
-                      zh="港股策略扣完印花稅、佣金和滑點還剩多少"),
-    "futu_tick_downloader": dict(tag="MARKET DATA", pitch="24/7 capture of HK real-time tick data",
-                                 zh="港股實時分筆數據自動存儲方案"),
-    "strategy_powerbacktest": dict(tag="BACKTESTING", pitch="Backtesting engine with custom strategies",
-                                   zh="基於 Futu OpenAPI 的專業回測工具"),
-    "DeepTrust": dict(tag="ARXIV PAPER", pitch="Knowledge retrieval for pricing anomalies",
-                      zh="金融知識檢索與定價異常分析"),
+                      zh="港股策略扣完印花稅、佣金和滑點還剩多少", m=["What a strategy", "keeps after costs"]),
+    "flyprint": dict(tag="LIVE APP", pitch="Every flight you've taken, on one globe",
+                     zh="把飛過的每一段航線，放上同一顆地球", m=["Every flight", "on one globe"]),
+    "sakura-fantasy": dict(tag="WEBGL", short="sakura", pitch="A boat through a Japanese valley, in four seasons",
+                           zh="在瀏覽器裡泛舟日本河谷，四季與晨昏隨時切換", m=["A river valley,", "four seasons"]),
+    "neon-zenith": dict(tag="WEBGPU", pitch="Fly a rain-soaked neon city in the browser",
+                        zh="在瀏覽器裡飛越雨夜的霓虹都市", m=["Fly a neon city", "in the rain"]),
 }
 # Header banners embedded at the top of each project's README (referenced from the output branch).
 BANNERS = {
@@ -152,6 +157,7 @@ def main():
     stamp = NOW.astimezone(HKT).strftime("%d %b %H:%M HKT").upper()
 
     gh = guarded("github", github_cards)
+    coin = guarded("coin", data.fetch_coin)
     series = {}
     for symbol, short, _ in TAPE:
         s = guarded(f"yahoo {symbol}", data.fetch_chart, symbol)
@@ -170,41 +176,62 @@ def main():
                 vals = list(series[short].values())
                 last = vals[-1]
                 tape.append((short, f"{last:.2f}%" if short == "US10Y" else fmt(last, short), (last / vals[-2] - 1) * 100, short in lead))
-        tape += [("BILL:GH", f"{sum(year):,} 12M", None, False),
-                 ("STARS", f"{sum(r['stargazerCount'] for r in repos):,}", None, False),
-                 ("FORKS", f"{sum(r['forkCount'] for r in repos):,}", None, False)]
-        write("hero", cards.hero(dict(PROFILE, stamp=stamp, sessions=sess, tape=tape, year=year,
-                                      total=sum(c for _, c in days), streak=streak(days), end=days[-1][0])))
+        starred = {r["name"]: guarded(f"stars {r['name']}", data.fetch_stars, r["name"]) or [] for r in repos if r["stargazerCount"]}
+        allst = sorted(s for v in starred.values() for s in v)
+        n_days = (NOW.date() - allst[0].date()).days + 1
+        daily = [0] * n_days
+        for s in allst:
+            daily[(s.date() - allst[0].date()).days] += 1
+        tape += [("STARS", f"{len(allst):,}", None, False), ("FORKS", f"{sum(r['forkCount'] for r in repos):,}", None, False),
+                 ]
+        if coin:
+            tape.append(("COIN", f"{coin[0]['n'][-1]:,.0f}", (coin[0]["n"][-1] / 1e6 - 1) * 100, False))
+        P = dict(PROFILE, stamp=stamp, sessions=sess, tape=tape, year=daily, q=sum(daily[-90:]), forks=sum(r["forkCount"] for r in repos),
+                 since=str(allst[0].year), end=NOW.date().isoformat())
+        write("hero", cards.hero(P))
+        write("hero-m", cards.hero_m(P))
+        if coin:
+            write("coin", cards.coin(*coin))
+            write("coin-m", cards.coin_m(*coin))
+        for s in ("WORK", "COIN", "LAB", "FLOW"):
+            write(f"strip-{s.lower()}-m", cards.strip_m(s))
+        dated = lambda n: dict(by_name[n], _ago=f"UPDATED {ago(data.parse_ts(by_name[n]['pushedAt'])).upper()}")
         for i, (name, copy) in enumerate(WORK.items()):
             if name in by_name:
-                r = dict(by_name[name], _ago=f"UPDATED {ago(data.parse_ts(by_name[name]['pushedAt'])).upper()}")
-                stars = guarded(f"stars {name}", data.fetch_stars, name) or []
+                r = dated(name)
+                stars = starred.get(name, [])
+                write(f"work-{name}-m", cards.work_m(r, copy, i % 2))
                 write(f"work-{name}", cards.work_card(r, copy, stars, NOW, i % 2, dur=(19, 23, 31, 37)[i % 4]))
-                if name in BANNERS:
-                    write(f"banner-{name}", cards.banner(r, BANNERS[name], stars, NOW))
+        for name, spec in BANNERS.items():
+            if name in by_name:
+                write(f"banner-{name}", cards.banner(dated(name), spec, starred.get(name, []), NOW))
         times = guarded("commit times", data.fetch_commit_times, user["id"], repos, HKT)
         if times:
             write("activity", cards.activity(times))
-        # the four featured projects already have cards above; this panel shows everything else
+        # the featured projects already have cards above; this panel shows everything else
         featured = {n.lower() for n in WORK}
         visible = sorted((r for r in repos if r["name"] not in HIDDEN and r["name"].lower() not in featured and not r["isArchived"]),
                          key=lambda r: r["pushedAt"], reverse=True)
+        write("recent-m", cards.recent_m(visible, lambda r: ago(data.parse_ts(r["pushedAt"]))))
         write("recent", cards.recent(visible, lambda r: ago(data.parse_ts(r["pushedAt"]))))
         stars_total = sum(r["stargazerCount"] for r in repos)
-        keys = [("WEB", "Website", "billpwchan.com"),
+        keys = [("WEB", "Website", "billpwchan.art"),
                 ("IN", "LinkedIn", "in/billpwchan1998"),
                 ("MAIL", "Email", "Drop me a line"),
                 ("IG", "Instagram", "@billpwchan"),
                 ("GH", f"{stars_total:,} stars", f"{user['followers']['totalCount']} followers")]
         for i, (code, title, sub) in enumerate(keys):
             write(f"key-{code.lower()}", cards.keycap(code, title, sub, i, len(keys)))
+            write(f"key-{code.lower()}-m", cards.key_m(code, title, i, len(keys)))
         langs = " · ".join(STACK)
+        write("strip-coin", cards.strip("COIN", "HEADS: HOLD TENCENT A DAY · TAILS: CASH"))
         write("strip-work", cards.strip("WORK", f"SELECTED PROJECTS · {langs}"))
-        write("strip-flow", cards.strip("FLOW", f"HOW I SHIP · {sum(year):,} CONTRIBUTIONS IN 12M"))
+        write("strip-flow", cards.strip("FLOW", "WHEN I SHIP · WHAT MOVED LAST"))
     write("strip-lab", cards.strip("LAB", f"{lab_status} · YAHOO · DERIBIT · HYPERLIQUID"))
 
     risk = {short: series[short] for _, short, show in TAPE if show and short in series}
     if len(risk) >= 3:
+        guarded("lab-m", lambda: write("lab-m", cards.lab_m(risk, CRYPTO)))
         guarded("risk", lambda: write("risk", cards.risk_monitor(risk, CRYPTO, stamp)))
 
     vol = {}
@@ -225,6 +252,9 @@ def main():
             write("regime", cards.regime(rows, syms, M, CRYPTO, term, funding))
         guarded("regime", render_regime)
 
+    read = lambda n: (OUT / f"{n}.svg").read_text()
+    guarded("lab", lambda: write("lab", cards.stack([read("regime"), read("risk"), read("derivatives")], "Market regime, cross-asset risk and crypto derivatives")))
+    guarded("flow", lambda: write("flow", cards.stack([read("strip-flow"), read("activity")], "Section 5: commit volume by hour and weekday")))
     # keep last known values for feeds that failed this run, so their next success compares against something real
     state.write_text(json.dumps({**theme.PREV, **theme.CURR}, sort_keys=True, indent=0))
 
