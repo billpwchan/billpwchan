@@ -34,8 +34,8 @@ PROFILE = dict(
             ("TALK", "Quant dev & trading roles")],
 )
 WORK = {
-    "futu_algo": dict(tag="TRUE COSTS", pitch="What a strategy keeps after HK costs",
-                      zh="港股策略扣完印花稅、佣金和滑點還剩多少", m=["What a strategy", "keeps after costs"]),
+    "futu_algo": dict(tag="TRADE REVIEW", pitch="Did your trading beat doing nothing?",
+                      zh="你這一年的買賣，比什麼都不動多賺了還是少賺了", m=["Did your trading", "beat doing nothing?"]),
     "flyprint": dict(tag="LIVE APP", pitch="Every flight you've taken, on one globe",
                      zh="把飛過的每一段航線，放上同一顆地球", m=["Every flight", "on one globe"]),
     "sakura-fantasy": dict(tag="WEBGL", short="sakura", pitch="A boat through a Japanese valley, in four seasons",
