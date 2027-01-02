@@ -1,0 +1,23 @@
+{
+"fund.BTC": 11.0,
+"fund.ETH": -5.2,
+"fund.HYPE": 11.0,
+"fund.SOL": 3.6,
+"fund.XRP": 7.6,
+"hero.contrib12m": 4152,
+"hero.stars": 1097,
+"rv20.BTC": 55.8,
+"rv20.ETH": 58.7,
+"rv20.GOLD": 22.1,
+"rv20.HSI": 13.0,
+"rv20.NDX": 27.6,
+"rv20.SOL": 46.7,
+"rv20.SPX": 20.6,
+"stars.deeptrust": 22,
+"stars.flyprint": 56,
+"stars.futu_algo": 636,
+"stars.futu_tick_downloader": 18,
+"stars.neon-zenith": 94,
+"stars.sakura-fantasy": 178,
+"stars.strategy_powerbacktest": 13
+}
